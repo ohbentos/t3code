@@ -140,6 +140,73 @@ export const JiraIcon: Icon = (props) => (
   </svg>
 );
 
+export const RexIcon: Icon = (props) => {
+  const id = useId().replaceAll(":", "");
+  const amberGlowId = `${id}-rex-amber`;
+  const violetGlowId = `${id}-rex-violet`;
+  const tealGlowId = `${id}-rex-teal`;
+  const promptGradientId = `${id}-rex-prompt`;
+
+  return (
+    <svg {...props} viewBox="0 0 24 24" fill="none">
+      <defs>
+        <radialGradient id={amberGlowId} cx="17.5" cy="2" r="16" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#6B3D04" />
+          <stop offset="0.55" stopColor="#481D06" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#15111A" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={violetGlowId} cx="2" cy="10" r="14" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#4E234E" stopOpacity="0.95" />
+          <stop offset="0.6" stopColor="#2A1838" stopOpacity="0.4" />
+          <stop offset="1" stopColor="#15111A" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={tealGlowId} cx="3.5" cy="21" r="10" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#143242" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#15111A" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient
+          id={promptGradientId}
+          x1="13.1"
+          y1="9.6"
+          x2="8.3"
+          y2="19.2"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0" stopColor="#FFCD00" />
+          <stop offset="0.25" stopColor="#FF8024" />
+          <stop offset="0.48" stopColor="#F17D98" />
+          <stop offset="0.63" stopColor="#E081D7" />
+          <stop offset="0.78" stopColor="#BA93FF" />
+          <stop offset="1" stopColor="#3FC4FE" />
+        </linearGradient>
+      </defs>
+      <rect width="24" height="24" rx="5.4" fill="#15111A" />
+      <rect width="24" height="24" rx="5.4" fill={`url(#${amberGlowId})`} />
+      <rect width="24" height="24" rx="5.4" fill={`url(#${violetGlowId})`} />
+      <rect width="24" height="24" rx="5.4" fill={`url(#${tealGlowId})`} />
+      <path
+        d="M5.9 6 11.9 12 5.9 18M11.9 18h6.2"
+        stroke={`url(#${promptGradientId})`}
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+};
+
+export const GhosttyIcon: Icon = (props) => (
+  <svg {...props} viewBox="0 0 24 24" fill="#3551F3">
+    <path d="M12 0C6.7 0 2.4 4.3 2.4 9.6v11.146c0 1.772 1.45 3.267 3.222 3.254a3.18 3.18 0 0 0 1.955-.686 1.96 1.96 0 0 1 2.444 0 3.18 3.18 0 0 0 1.976.686c.75 0 1.436-.257 1.98-.686.715-.563 1.71-.587 2.419-.018.59.476 1.355.743 2.182.699 1.705-.094 3.022-1.537 3.022-3.244V9.601C21.6 4.3 17.302 0 12 0M6.069 6.562a1 1 0 0 1 .46.131l3.578 2.065v.002a.974.974 0 0 1 0 1.687L6.53 12.512a.975.975 0 0 1-.976-1.687L7.67 9.602 5.553 8.38a.975.975 0 0 1 .515-1.818m7.438 2.063h4.7a.975.975 0 1 1 0 1.95h-4.7a.975.975 0 0 1 0-1.95" />
+  </svg>
+);
+
+export const NeovimIcon: Icon = (props) => (
+  <svg {...props} viewBox="0 0 24 24" fill="#57A143">
+    <path d="M2.214 4.954v13.615L7.655 24V10.314L3.312 3.845 2.214 4.954zm4.999 17.98-4.557-4.548V5.136l.59-.596 3.967 5.908v12.485zm14.573-4.457-.862.937-4.24-6.376V0l5.068 5.092.034 13.385zM7.431.001l12.998 19.835-3.637 3.637L3.787 3.683 7.43 0z" />
+  </svg>
+);
+
 export const CursorIcon: Icon = ({ className, ...props }) => (
   <svg
     {...props}
