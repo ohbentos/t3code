@@ -132,15 +132,16 @@ describe("resolveRemoteOpenState", () => {
 });
 
 describe("remoteFallbackEditors", () => {
-  it("keeps the VS Code fallback for remote links on a Mac", () => {
-    expect(
-      remoteFallbackEditors({
-        userAgent:
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
-        platform: "MacIntel",
-        maxTouchPoints: 0,
-      }),
-    ).toEqual(["vscode"]);
+  it("selects remote-link editors with a Mac client according to its desktop bridge", () => {
+    const identity = {
+      userAgent:
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+      platform: "MacIntel",
+      maxTouchPoints: 0,
+    };
+
+    expect(remoteFallbackEditors(identity, false)).toEqual(["ghostty", "neovim", "vscode"]);
+    expect(remoteFallbackEditors(identity, true)).toEqual(["vscode"]);
   });
 });
 
