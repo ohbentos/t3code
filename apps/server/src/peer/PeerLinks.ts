@@ -43,6 +43,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { makeHeadscalePeerOrigin } from "./headscalePeerOrigin.ts";
 import * as PeerNameLookup from "./PeerNameLookup.ts";
 
 const PeerHttpApi = HttpApi.make(EnvironmentHttpApi.identifier)
@@ -175,7 +176,10 @@ const failStorage = (cause: unknown) =>
  * code and then the link's token travel to it, so plain http is accepted only
  * where the network already encrypts: this machine, or a Tailscale address.
  */
-const peerOrigin = (url: string) => {
+const parsePeerOrigin = (
+  url: string,
+  headscaleOrigin: Effect.Success<typeof makeHeadscalePeerOrigin>,
+) => {
   const parsed = URL.parse(url);
   if (parsed === null || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
     return Effect.fail(
@@ -191,11 +195,13 @@ const peerOrigin = (url: string) => {
     !isLocalLoopbackHost(parsed.hostname) &&
     !isTailnetHost(parsed.hostname)
   ) {
-    return Effect.fail(
-      new PeerLinkError({
-        reason: "unreachable",
-        message: `${parsed.origin} is plain http, which would send the link's credentials unencrypted. Use its https address, or its Tailscale address.`,
-      }),
+    return headscaleOrigin(
+      parsed,
+      () =>
+        new PeerLinkError({
+          reason: "unreachable",
+          message: `${parsed.origin} is plain http, which would send the link's credentials unencrypted. Use its https address, or its Tailscale address.`,
+        }),
     );
   }
   return Effect.succeed(parsed.origin);
@@ -252,6 +258,8 @@ const make = Effect.gen(function* () {
   const environment = yield* ServerEnvironment.ServerEnvironment;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const isOwnLoopback = yield* LoopbackHost;
+  const headscaleOrigin = yield* makeHeadscalePeerOrigin;
+  const peerOrigin = (url: string) => parsePeerOrigin(url, headscaleOrigin);
   const disabled = managedCapabilityDenial(serverSettings.managedPolicy, "linkedEnvironments");
 
   /** A fresh name for one link's token; the row records it. */
@@ -315,7 +323,7 @@ const make = Effect.gen(function* () {
     url: string,
     environmentId: EnvironmentId,
   ) {
-    const found = yield* probe(url).pipe(Effect.option);
+    const found = yield* peerOrigin(url).pipe(Effect.flatMap(probe), Effect.option);
     return Option.filter(found, (peer) => peer.environmentId === environmentId);
   });
 
