@@ -46,6 +46,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { makeHeadscalePeerOrigin } from "./headscalePeerOrigin.ts";
 import * as PeerNameLookup from "./PeerNameLookup.ts";
 
 const PeerHttpApi = HttpApi.make(EnvironmentHttpApi.identifier)
@@ -182,12 +183,6 @@ const failStorage = (cause: unknown) =>
     ),
   );
 
-/** Whether credentials sent to `url` cross the network unencrypted. */
-const sendsInClear = (url: string | URL) => {
-  const { protocol, hostname } = url instanceof URL ? url : new URL(url);
-  return protocol === "http:" && !isLocalLoopbackHost(hostname) && !isTailnetHost(hostname);
-};
-
 /**
  * An RFC 1918 address, as a home or office LAN hands out. Not the shared
  * 100.64.0.0/10 space carrier-grade NAT uses, nor link-local or test ranges:
@@ -197,12 +192,24 @@ const isLanAddress = (host: string) =>
   NodeNet.isIPv4(host) && /^(?:10|172\.(?:1[6-9]|2\d|3[01])|192\.168)\./.test(host);
 
 /**
+ * Whether credentials sent to `origin` cross the network unencrypted. Only for origins
+ * `peerOrigin` accepted, whose other plain-http hosts are this machine or a verified tailnet.
+ */
+const sendsInClear = (origin: string) => {
+  const { protocol, hostname } = new URL(origin);
+  return protocol === "http:" && isLanAddress(hostname);
+};
+
+/**
  * The base URL a peer is reached at, normalised to its origin. The pairing
  * code and then the link's token travel to it, so plain http off this machine
- * and the tailnet is accepted only to a LAN address. A name is refused: DNS
- * could resolve it to a public address.
+ * and the tailnet is accepted only to a LAN address. A name outside the
+ * tailnet is refused: DNS could resolve it to a public address.
  */
-const peerOrigin = (url: string) => {
+const parsePeerOrigin = (
+  url: string,
+  headscaleOrigin: Effect.Success<typeof makeHeadscalePeerOrigin>,
+) => {
   const parsed = URL.parse(url);
   if (parsed === null || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
     return Effect.fail(
@@ -213,12 +220,19 @@ const peerOrigin = (url: string) => {
       }),
     );
   }
-  if (sendsInClear(parsed) && !isLanAddress(parsed.hostname)) {
-    return Effect.fail(
-      new PeerLinkError({
-        reason: "unreachable",
-        message: `${parsed.origin} is plain http to an address outside the private LAN ranges (10.x, 172.16-31.x, 192.168.x), so the link's credentials could travel unencrypted across networks you don't control. Use its https address, its Tailscale name (.ts.net), or its address on your LAN.`,
-      }),
+  if (
+    parsed.protocol === "http:" &&
+    !isLocalLoopbackHost(parsed.hostname) &&
+    !isTailnetHost(parsed.hostname) &&
+    !isLanAddress(parsed.hostname)
+  ) {
+    return headscaleOrigin(
+      parsed,
+      () =>
+        new PeerLinkError({
+          reason: "unreachable",
+          message: `${parsed.origin} is plain http to an address outside the private LAN ranges (10.x, 172.16-31.x, 192.168.x), so the link's credentials could travel unencrypted across networks you don't control. Use its https address, its Tailscale name (.ts.net), or its address on your LAN.`,
+        }),
     );
   }
   return Effect.succeed(parsed.origin);
@@ -311,6 +325,8 @@ const make = Effect.gen(function* () {
   const environment = yield* ServerEnvironment.ServerEnvironment;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const isOwnLoopback = yield* LoopbackHost;
+  const headscaleOrigin = yield* makeHeadscalePeerOrigin;
+  const peerOrigin = (url: string) => parsePeerOrigin(url, headscaleOrigin);
   const disabled = managedCapabilityDenial(serverSettings.managedPolicy, "linkedEnvironments");
 
   /** A fresh name for one link's token; the row records it. */
@@ -375,7 +391,10 @@ const make = Effect.gen(function* () {
     environmentId: EnvironmentId,
     retryDelay?: Duration.Duration,
   ) {
-    const found = yield* probe(url, retryDelay).pipe(Effect.option);
+    const found = yield* peerOrigin(url).pipe(
+      Effect.flatMap((origin) => probe(origin, retryDelay)),
+      Effect.option,
+    );
     return Option.filter(found, (peer) => peer.environmentId === environmentId);
   });
 
