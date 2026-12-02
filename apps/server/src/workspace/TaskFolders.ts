@@ -2139,6 +2139,11 @@ const make = Effect.gen(function* () {
         yield* store.put({ ...taskFolder, repositories });
       }
     }
+    // A repository deleted from disk has nothing to check its worktree out from, so the thread
+    // resumes without it; its record stays in case the folder comes back.
+    repositories = yield* Effect.filter(repositories, (repository) =>
+      exists(repository.repositoryPath),
+    );
     // A project that lays its own folder out rebuilds it; whatever is still missing after that
     // comes back as a plain checkout below.
     const present = yield* Effect.forEach(
