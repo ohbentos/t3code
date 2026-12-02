@@ -206,6 +206,7 @@ export class TaskFolders extends Context.Service<
       readonly threadId: ThreadId;
       readonly repositoryPath: string;
       readonly startFromOrigin?: boolean | undefined;
+      readonly allowUntracked?: boolean | undefined;
     }) => Effect.Effect<TaskFolder, TaskFolderError>;
     /** The task folder that is, or contains, `target`. */
     readonly find: (target: string) => Effect.Effect<TaskFolder | null, TaskFolderError>;
@@ -1639,9 +1640,11 @@ const make = Effect.gen(function* () {
           recordedBranch;
         const project = yield* readProject("add-repository", taskFolder.projectId);
         const repositoryPath = path.resolve(input.repositoryPath);
-        const folder = (yield* trackedFolders(project)).find(
-          (candidate) => path.resolve(candidate.path) === repositoryPath,
-        );
+        const folder =
+          (yield* trackedFolders(project)).find(
+            (candidate) => path.resolve(candidate.path) === repositoryPath,
+          ) ??
+          (input.allowUntracked === true ? { name: path.basename(repositoryPath) } : undefined);
         if (folder === undefined)
           return yield* refuse(`"${input.repositoryPath}" is not a tracked folder of the project.`);
         if (!(yield* isRepository(repositoryPath)))
