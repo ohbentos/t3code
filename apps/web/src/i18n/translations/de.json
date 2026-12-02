@@ -1593,6 +1593,26 @@
       }
     ]
   ],
+  "21d4980c5fc85675": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Added ", ["count"], " repository to the worktree"],
+        "other": ["Added ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
+  "273c53393cf31ac1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to add ", ["count"], " repository to the worktree"],
+        "other": ["Tried to add ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
   "f42bf953e876c4e4": [
     [
       "count",
@@ -5889,6 +5909,7 @@
   "ad9eee7524568002": "Hintergrund-Wartevorgänge aktualisieren",
   "19b48fcc52328f1a": "T3-Thread unterbrechen",
   "c2df5bdda884d8bc": "Thread an einen Git-Worktree übergeben",
+  "46cbaabec732d36b": "Add a repository to the thread worktree",
   "d27ed5407327d529": "Worktree-Status des Threads abrufen",
   "fc504215ae399b8d": "Status des Vorschaubrowsers abrufen",
   "daaf231245542f3e": "Seite im Vorschaubrowser öffnen",

@@ -1593,6 +1593,26 @@
       }
     ]
   ],
+  "21d4980c5fc85675": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Added ", ["count"], " repository to the worktree"],
+        "other": ["Added ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
+  "273c53393cf31ac1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to add ", ["count"], " repository to the worktree"],
+        "other": ["Tried to add ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
   "f42bf953e876c4e4": [
     [
       "count",
@@ -5857,6 +5877,7 @@
   "ad9eee7524568002": "Mettre à jour les attentes en arrière-plan",
   "19b48fcc52328f1a": "Interrompre un fil T3",
   "c2df5bdda884d8bc": "Transférer le fil vers un worktree git",
+  "46cbaabec732d36b": "Add a repository to the thread worktree",
   "d27ed5407327d529": "Récupérer le statut du worktree du fil",
   "fc504215ae399b8d": "Récupérer le statut du navigateur d’aperçu",
   "daaf231245542f3e": "Ouvrir une page dans le navigateur d’aperçu",

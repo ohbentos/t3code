@@ -1459,6 +1459,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "worktree-add-repository": {
+      const count = countEntities(entityIds("repositoryPath"));
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Added ${{ count }} repository to the worktree`,
+                other: part`Added ${{ count }} repositories to the worktree`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to add ${{ count }} repository to the worktree`,
+                other: part`Tried to add ${{ count }} repositories to the worktree`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "worktree-list": {
       const count = selected.length;
       label = done

@@ -1588,6 +1588,26 @@
       }
     ]
   ],
+  "21d4980c5fc85675": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Added ", ["count"], " repository to the worktree"],
+        "other": ["Added ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
+  "273c53393cf31ac1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to add ", ["count"], " repository to the worktree"],
+        "other": ["Tried to add ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
   "f42bf953e876c4e4": [
     [
       "count",
@@ -5828,6 +5848,7 @@
   "ad9eee7524568002": "Actualizar esperas en segundo plano",
   "19b48fcc52328f1a": "Interrumpir un hilo de T3",
   "c2df5bdda884d8bc": "Traspasar el hilo a un worktree de git",
+  "46cbaabec732d36b": "Add a repository to the thread worktree",
   "d27ed5407327d529": "Obtener el estado del worktree del hilo",
   "fc504215ae399b8d": "Obtener el estado del navegador de vista previa",
   "daaf231245542f3e": "Abrir una página en el navegador de vista previa",

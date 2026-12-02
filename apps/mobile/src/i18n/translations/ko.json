@@ -5789,6 +5789,26 @@
       }
     ]
   ],
+  "21d4980c5fc85675": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Added ", ["count"], " repository to the worktree"],
+        "other": ["Added ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
+  "273c53393cf31ac1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to add ", ["count"], " repository to the worktree"],
+        "other": ["Tried to add ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
   "f42bf953e876c4e4": [
     [
       "count",
@@ -9777,6 +9797,7 @@
   "ad9eee7524568002": "백그라운드 대기 업데이트",
   "19b48fcc52328f1a": "T3 스레드 중단",
   "c2df5bdda884d8bc": "git 워크트리로 스레드 넘기기",
+  "46cbaabec732d36b": "Add a repository to the thread worktree",
   "d27ed5407327d529": "스레드 워크트리 상태 가져오기",
   "fc504215ae399b8d": "미리 보기 브라우저 상태 가져오기",
   "daaf231245542f3e": "미리 보기 브라우저에서 페이지 열기",

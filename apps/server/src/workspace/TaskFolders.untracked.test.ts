@@ -1,0 +1,147 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { assert, it } from "@effect/vitest";
+import { ThreadId } from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import type * as Scope from "effect/Scope";
+
+import * as ServerConfig from "../config.ts";
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import * as TaskFolders from "./TaskFolders.ts";
+import {
+  layerTaskFoldersWithGit,
+  taskFoldersTestProjectId as projectId,
+  type TaskFoldersTestState,
+} from "./TaskFolders.testkit.ts";
+
+const threadId = ThreadId.make("thread:task-folders-untracked");
+
+const layerFor = (state: TaskFoldersTestState) =>
+  layerTaskFoldersWithGit(state).pipe(
+    Layer.provideMerge(
+      GitVcsDriver.layer.pipe(
+        Layer.provideMerge(
+          ServerConfig.layerTest(process.cwd(), { prefix: "t3-task-folders-untracked-" }),
+        ),
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+      ),
+    ),
+  );
+
+const withState = <A, E>(
+  test: (
+    state: TaskFoldersTestState,
+  ) => Effect.Effect<A, E, Layer.Success<ReturnType<typeof layerFor>> | Scope.Scope>,
+) => {
+  const state: TaskFoldersTestState = { workspaceRoot: "/unset", trackedFolders: [], thread: null };
+  return test(state).pipe(Effect.provide(layerFor(state)), Effect.scoped);
+};
+
+const fixture = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const git = yield* GitVcsDriver.GitVcsDriver;
+  const temporary = Effect.flatMap(
+    fileSystem.makeTempDirectoryScoped({ prefix: "t3-task-folders-untracked-" }),
+    fileSystem.realPath,
+  );
+  const run = (cwd: string, ...args: ReadonlyArray<string>) =>
+    git
+      .execute({ operation: "task-folders-untracked-test", cwd, args })
+      .pipe(Effect.map((result) => result.stdout.trim()));
+  const repository = Effect.fnUntraced(function* (folder: string) {
+    yield* fileSystem.makeDirectory(folder, { recursive: true });
+    yield* run(folder, "init", "-b", "main");
+    yield* run(folder, "config", "user.email", "task-folders@example.test");
+    yield* run(folder, "config", "user.name", "Task folders");
+    yield* fileSystem.writeFileString(path.join(folder, "README.md"), "readme\n");
+    yield* run(folder, "add", ".");
+    yield* run(folder, "commit", "-m", "initial");
+    return folder;
+  });
+  return { fileSystem, path, temporary, run, repository };
+});
+
+/**
+ * A plain project folder `shop` with a tracked repository beside it, so the thread's folder
+ * covers their shared parent, and a thread on `feature` that checked out only that repository.
+ */
+const threadWithOneRepository = Effect.fnUntraced(function* (state: TaskFoldersTestState) {
+  const { fileSystem, path, temporary, run, repository } = yield* fixture;
+  const tmp = yield* temporary;
+  const shop = path.join(tmp, "shop");
+  yield* fileSystem.makeDirectory(shop, { recursive: true });
+  const api = yield* repository(path.join(tmp, "repos", "api"));
+  state.workspaceRoot = shop;
+  state.trackedFolders = [{ path: api, name: "api" }];
+  const taskFolders = yield* TaskFolders.TaskFolders;
+  const plan = yield* taskFolders.plan({ projectId, repositories: [{ path: api }] });
+  const { taskFolder } = yield* taskFolders.create({
+    plan: plan!,
+    branch: "feature",
+    projectStart: { refName: "main", baseRefName: "main" },
+    startFromOrigin: false,
+    projectCommands: "permitted",
+  });
+  state.thread = { worktreePath: taskFolder.projectPath, branch: "feature" };
+  return { tmp, taskFolder, taskFolders, path, temporary, run, repository };
+});
+
+it.live(
+  "addRepository with an untracked repository and allowUntracked checks it out on the thread's branch",
+  () =>
+    withState((state) =>
+      Effect.gen(function* () {
+        const { tmp, taskFolder, taskFolders, path, run, repository } =
+          yield* threadWithOneRepository(state);
+        const dotfiles = yield* repository(path.join(tmp, "repos", "dotfiles"));
+
+        const refused = yield* taskFolders
+          .addRepository({ threadId, repositoryPath: dotfiles })
+          .pipe(Effect.flip);
+        assert.include(refused.detail, "is not a tracked folder of the project");
+
+        const updated = yield* taskFolders.addRepository({
+          threadId,
+          repositoryPath: dotfiles,
+          allowUntracked: true,
+        });
+        const worktreePath = path.join(taskFolder.root, "repos", "dotfiles");
+        assert.deepInclude(updated.repositories, {
+          repositoryPath: dotfiles,
+          worktreePath,
+          name: "dotfiles",
+        });
+        assert.equal(yield* run(worktreePath, "symbolic-ref", "--short", "HEAD"), "feature");
+        assert.deepEqual(
+          (yield* taskFolders.find(taskFolder.root))?.repositories.map(
+            (entry) => entry.repositoryPath,
+          ),
+          [path.join(tmp, "repos", "api"), dotfiles],
+        );
+      }),
+    ),
+);
+
+it.live(
+  "addRepository with allowUntracked and a repository outside the thread's folders refuses it",
+  () =>
+    withState((state) =>
+      Effect.gen(function* () {
+        const { taskFolders, path, temporary, repository } = yield* threadWithOneRepository(state);
+        const elsewhere = yield* repository(path.join(yield* temporary, "elsewhere"));
+
+        const refused = yield* taskFolders
+          .addRepository({ threadId, repositoryPath: elsewhere, allowUntracked: true })
+          .pipe(Effect.flip);
+
+        assert.include(
+          refused.detail,
+          "lies outside the folders this thread's worktree was laid out for",
+        );
+      }),
+    ),
+);

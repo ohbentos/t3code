@@ -1821,6 +1821,26 @@
       }
     ]
   ],
+  "21d4980c5fc85675": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Added ", ["count"], " repository to the worktree"],
+        "other": ["Added ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
+  "273c53393cf31ac1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to add ", ["count"], " repository to the worktree"],
+        "other": ["Tried to add ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
   "f42bf953e876c4e4": [
     [
       "count",
@@ -6541,6 +6561,7 @@
   "ad9eee7524568002": "Zaktualizuj oczekiwania w tle",
   "19b48fcc52328f1a": "Przerwij wątek T3",
   "c2df5bdda884d8bc": "Przekaż wątek do worktree git",
+  "46cbaabec732d36b": "Add a repository to the thread worktree",
   "d27ed5407327d529": "Pobierz stan worktree wątku",
   "fc504215ae399b8d": "Pobierz stan przeglądarki podglądu",
   "daaf231245542f3e": "Otwórz stronę w przeglądarce podglądu",

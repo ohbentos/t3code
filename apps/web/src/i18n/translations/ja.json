@@ -1471,6 +1471,26 @@
       }
     ]
   ],
+  "21d4980c5fc85675": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Added ", ["count"], " repository to the worktree"],
+        "other": ["Added ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
+  "273c53393cf31ac1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to add ", ["count"], " repository to the worktree"],
+        "other": ["Tried to add ", ["count"], " repositories to the worktree"]
+      }
+    ]
+  ],
   "f42bf953e876c4e4": [
     [
       "count",
@@ -5514,6 +5534,7 @@
   "ad9eee7524568002": "バックグラウンドの待機を更新",
   "19b48fcc52328f1a": "T3 スレッドを中断",
   "c2df5bdda884d8bc": "スレッドを Git ワークツリーに引き継ぐ",
+  "46cbaabec732d36b": "Add a repository to the thread worktree",
   "d27ed5407327d529": "スレッドのワークツリーの状態を取得",
   "fc504215ae399b8d": "プレビューブラウザーの状態を取得",
   "daaf231245542f3e": "プレビューブラウザーでページを開く",

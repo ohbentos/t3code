@@ -42,6 +42,7 @@ export type T3McpToolSummaryAction =
   | "question-respond"
   | "secret-request"
   | "worktree-handoff"
+  | "worktree-add-repository"
   | "worktree-list"
   | "worktree-status"
   | "project-list"
@@ -272,6 +273,10 @@ const T3_MCP_TOOL_DEFINITIONS = {
   t3_worktree_handoff: tool(
     ["Hand off", "Handing off", "Handed off", "thread to a git worktree"],
     "worktree-handoff",
+  ),
+  t3_worktree_add_repository: tool(
+    ["Add", "Adding", "Added", "a repository to the thread worktree"],
+    "worktree-add-repository",
   ),
   t3_worktree_status: tool(["Get", "Getting", "Got", "thread worktree status"], "worktree-status"),
   preview_status: tool(["Get", "Getting", "Got", "preview browser status"], "browser", "browser"),
