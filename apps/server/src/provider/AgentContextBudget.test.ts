@@ -36,6 +36,7 @@ import * as IssueTrackerRegistry from "../issue/IssueTrackerRegistry.ts";
 import * as LaunchNotices from "../mcp/LaunchNotices.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
+import { forkOnlyToolNames } from "../mcp/forkOnlyTools.ts";
 import * as McpSessionRegistryTestkit from "../mcp/McpSessionRegistry.testkit.ts";
 import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
 import * as MilestoneHub from "../milestones/MilestoneHub.ts";
@@ -373,6 +374,7 @@ it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
         mcpToolListJsonBytes: utf8Bytes(
           JSON.stringify(
             mcp.tools
+              .filter(({ tool }) => !forkOnlyToolNames.has(tool.name))
               // No agent in a thread is offered these, so they cost no agent any context.
               .filter(({ annotations }) => {
                 const enabledWhen = Context.getOrUndefined(annotations, McpSchema.EnabledWhen);

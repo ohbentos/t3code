@@ -386,6 +386,7 @@ export default function DiffPanel({
   const tracksFolders = (activeProject?.trackedFolders?.length ?? 0) > 0;
   const threadWorktreePath = activeThread?.worktreePath ?? null;
   // Unchanged repositories are listed too: work done outside a turn only shows in these scopes.
+  // Asked whatever the project tracks: a thread can attach repositories its project never tracked.
   const taskFolderScopeKey =
     activeThread != null && threadWorktreePath !== null
       ? JSON.stringify([activeThread.environmentId, threadWorktreePath])

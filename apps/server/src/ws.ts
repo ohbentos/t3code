@@ -4849,7 +4849,7 @@ const layerWsRpc = (
           [WS_METHODS.workspaceTaskFolder]: (input) =>
             taskFolders.find(input.worktreePath).pipe(Effect.map((taskFolder) => ({ taskFolder }))),
           [WS_METHODS.workspaceAddTaskFolderRepository]: (input) =>
-            taskFolders.addRepository(input),
+            taskFolders.addRepository({ ...input, allowUntracked: true }),
           [WS_METHODS.workspaceLayoutCommands]: (input) =>
             taskFolders.layoutCommands(input.projectId),
           // The one place an approval is recorded: a person's client session, behind the scope.
@@ -5038,7 +5038,9 @@ const layerWsRpc = (
                     gitWorkflow.preparePullRequestThread(input, { beforeCheckout }),
                   ),
                 )
-              : gitWorkflow.preparePullRequestThread(input)
+              : gitWorkflow.preparePullRequestThread(input, {
+                  createWorktree: taskFolders.createPullRequestWorktree,
+                })
             ).pipe(Effect.tap(() => refreshStatusForCwd(input.cwd))),
           [WS_METHODS.vcsListRefs]: (input) => gitWorkflow.listRefs(input),
           [WS_METHODS.vcsCreateWorktree]: (input) =>

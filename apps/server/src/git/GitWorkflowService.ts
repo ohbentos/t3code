@@ -108,7 +108,9 @@ export class GitWorkflowService extends Context.Service<
     ) => Effect.Effect<GitResolvePullRequestResult, GitManagerServiceError>;
     readonly preparePullRequestThread: (
       input: GitPreparePullRequestThreadInput,
-      options?: GitWorkflowCheckoutOptions,
+      options?: GitWorkflowCheckoutOptions & {
+        readonly createWorktree?: GitManager.PullRequestCheckout;
+      },
     ) => Effect.Effect<GitPreparePullRequestThreadResult, GitManagerServiceError>;
     readonly listRefs: (
       input: VcsListRefsInput,
@@ -629,7 +631,7 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
                     Effect.andThen(gitManager.preparePullRequestThread(input)),
                   ),
                 )
-              : gitManager.preparePullRequestThread(input),
+              : gitManager.preparePullRequestThread(input, options?.createWorktree),
           ),
         );
       },

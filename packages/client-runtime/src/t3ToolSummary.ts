@@ -1501,6 +1501,14 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "worktree-add-repository": {
+      const count = countEntities(entityIds("repositoryPath"));
+      const noun = count === 1 ? "repository" : "repositories";
+      label = done
+        ? `Added ${count} ${noun} to the worktree`
+        : `Tried to add ${count} ${noun} to the worktree`;
+      break;
+    }
     case "worktree-list": {
       const count = selected.length;
       label = done
