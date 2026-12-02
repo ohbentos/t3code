@@ -255,7 +255,7 @@ function CheckoutRepositories({ member }: { member: SidebarProjectGroupMember })
   );
 }
 
-function AddTrackedFolderDialog(props: {
+export function AddTrackedFolderDialog(props: {
   readonly environmentId: EnvironmentId;
   readonly workspaceRoot: string;
   readonly platform: string;
@@ -263,6 +263,7 @@ function AddTrackedFolderDialog(props: {
   readonly busy: boolean;
   readonly onAdd: (folder: ProjectTrackedFolder) => void;
   readonly onClose: () => void;
+  readonly purpose?: "track" | "attach";
 }) {
   const inputId = useId();
   // Repositories next to the project folder are the common case, so the listing starts there.
@@ -313,9 +314,11 @@ function AddTrackedFolderDialog(props: {
             <DialogTitle>
               <T>Add folder</T>
             </DialogTitle>
-            <DialogDescription>
-              <T>Track a repository or folder anywhere on this project's machine.</T>
-            </DialogDescription>
+            {props.purpose === "attach" ? null : (
+              <DialogDescription>
+                <T>Track a repository or folder anywhere on this project's machine.</T>
+              </DialogDescription>
+            )}
             <div className="flex flex-col gap-2 pt-1">
               <Label htmlFor={inputId}>
                 <T>Folder path</T>

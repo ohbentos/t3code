@@ -44,6 +44,7 @@ import { GitActionsControl } from "../GitActionsControl";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
+import { ThreadRepositoryFolderDialog } from "./ThreadRepositoryFolderDialog";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -239,6 +240,7 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
   const [showAll, setShowAll] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isChoosingFolder, setIsChoosingFolder] = useState(false);
   const canAddWorktree = useAtomValue(
     filesystemEnvironment.addTaskFolderRepository.permissionAtom(props.environmentId),
   );
@@ -364,8 +366,28 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
                 }}
               />
             ) : null}
+            {isPickerOpen && taskFolder !== null ? (
+              <MenuItem onClick={() => setIsChoosingFolder(true)}>
+                <PlusIcon />
+                <MenuItemLabel>
+                  <T>Add folder</T>
+                </MenuItemLabel>
+              </MenuItem>
+            ) : null}
           </MenuPopup>
         </Menu>
+      ) : null}
+      {isChoosingFolder && taskFolder !== null ? (
+        <ThreadRepositoryFolderDialog
+          environmentId={props.environmentId}
+          projectRoot={taskFolder.projectRoot}
+          busy={addingName !== null}
+          onAdd={(folder) => {
+            setIsChoosingFolder(false);
+            void addWorktree({ repositoryPath: folder.path, name: folder.name });
+          }}
+          onClose={() => setIsChoosingFolder(false)}
+        />
       ) : null}
     </>
   );

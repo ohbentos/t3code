@@ -7,6 +7,7 @@ import * as Effect from "effect/Effect";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import * as WorktreeMcpService from "../../WorktreeMcpService.ts";
+import { addRepository } from "./addRepository.ts";
 import { WorktreeToolkit } from "./tools.ts";
 
 const handlers = {
@@ -39,6 +40,7 @@ const handlers = {
         .pipe(Effect.mapError(unavailable));
     }),
   ),
+  t3_worktree_add_repository: addRepository,
   t3_worktree_handoff: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
