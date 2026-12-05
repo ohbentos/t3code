@@ -56,6 +56,7 @@ import { resolveWorktreesDirectory } from "../worktreesDirectory.ts";
 import { isWithinRoot } from "./KnownWorkspaces.ts";
 import * as LayoutCommandApprovals from "./LayoutCommandApprovals.ts";
 import * as TaskFolderStore from "./TaskFolderStore.ts";
+import * as PullRequestWorktree from "./PullRequestWorktree.ts";
 import { projectFolders, parseGitmodulesPaths } from "./WorkspaceFolders.ts";
 import { withWorkspaceLease } from "./workspaceLease.ts";
 
@@ -136,8 +137,8 @@ export class TaskFolders extends Context.Service<
   TaskFolders,
   {
     /**
-     * Null when the project tracks no Git folder: its worktree is then a single checkout, made as
-     * it always was. Omitted `repositories` selects every tracked Git folder up to
+     * Null for a plain folder with no Git repositories or layout command.
+     * Omitted `repositories` selects every tracked Git folder up to
      * `TASK_FOLDER_DEFAULT_REPOSITORIES_MAX`, and none beyond that unless `uncapped`.
      */
     readonly plan: (input: {
@@ -205,6 +206,7 @@ export class TaskFolders extends Context.Service<
       input: VcsCreateWorktreeInput,
       options: { readonly projectCommands: ProjectCommandsNow },
     ) => Effect.Effect<VcsCreateWorktreeResult | null, TaskFolderError>;
+    readonly createPullRequestWorktree: GitVcsDriver.GitVcsDriver["Service"]["createWorktree"];
     /**
      * Gives a tracked Git folder its worktree in a thread's task folder, on the thread's branch.
      * `startFromOrigin` defaults to the project's setting for new worktrees.
@@ -734,14 +736,23 @@ const make = Effect.gen(function* () {
       (folder) => folder.git && !folder.submodule && folder.path !== projectRoot,
     );
     const layout = yield* worktreeLayout(projectRoot);
+    const projectIsRepository = yield* isRepository(projectRoot);
     // A project that lays its own thread folder out gets one even with nothing else to check out.
     // An explicit choice still goes through the checks below, so it is refused, not dropped.
-    if (tracked.length === 0 && (input.repositories ?? []).length === 0 && layout === null)
+    if (
+      !projectIsRepository &&
+      tracked.length === 0 &&
+      (input.repositories ?? []).length === 0 &&
+      layout === null
+    )
       return null;
     // A repository on another Windows drive has no place in the folder; only choosing it fails.
     const { anchor, unreachable } = layoutAnchor(
       path,
-      projectRoot,
+      // Custom layouts can depend on the project path being the allocated root itself.
+      projectIsRepository && tracked.length === 0 && layout === null
+        ? path.dirname(projectRoot)
+        : projectRoot,
       tracked.map((folder) => folder.path),
     );
     const reachable = tracked.filter((folder) => !unreachable.includes(folder.path));
@@ -806,7 +817,7 @@ const make = Effect.gen(function* () {
     return {
       projectId: project.projectId,
       projectRoot,
-      projectIsRepository: yield* isRepository(projectRoot),
+      projectIsRepository,
       anchor,
       repositories: repositories.map(({ name, path: folderPath }) => ({ name, path: folderPath })),
       optionalRepositories,
@@ -968,7 +979,7 @@ const make = Effect.gen(function* () {
       return true;
     });
 
-  const allocateRoot = Effect.fn("TaskFolders.allocateRoot")(function* (
+  const allocateFolder = Effect.fn("TaskFolders.allocateRoot")(function* (
     taskPlan: TaskFolderPlan,
     branch: string,
   ) {
@@ -1016,7 +1027,16 @@ const make = Effect.gen(function* () {
         ),
         Effect.mapError(allocateFailed),
       );
-      if (claimed) return root;
+      if (!claimed) continue;
+      return {
+        root,
+        projectId: taskPlan.projectId,
+        projectRoot: taskPlan.projectRoot,
+        anchor: taskPlan.anchor,
+        projectPath: path.join(root, path.relative(taskPlan.anchor, taskPlan.projectRoot)),
+        projectIsWorktree: taskPlan.projectIsRepository,
+        repositories: [],
+      } satisfies TaskFolder;
     }
   });
 
@@ -1322,16 +1342,8 @@ const make = Effect.gen(function* () {
       const branch = projectNames.some((existing) => collides(existing, requested))
         ? requested
         : yield* freeBranchName("create", requested, [...names, projectNames]);
-      const root = yield* allocateRoot(taskPlan, branch);
-      const empty: TaskFolder = {
-        root,
-        projectId: taskPlan.projectId,
-        projectRoot: taskPlan.projectRoot,
-        anchor: taskPlan.anchor,
-        projectPath: path.join(root, path.relative(taskPlan.anchor, taskPlan.projectRoot)),
-        projectIsWorktree: taskPlan.projectIsRepository,
-        repositories: [],
-      };
+      const empty = yield* allocateFolder(taskPlan, branch);
+      const { root } = empty;
       const created: TaskFolderRepository[] = [];
       let repositoriesStartedFromOrigin = false;
       const current = (): TaskFolder => ({ ...empty, repositories: [...created] });
@@ -2083,6 +2095,14 @@ const make = Effect.gen(function* () {
     plan,
     create,
     createForProjectFolder,
+    createPullRequestWorktree: yield* PullRequestWorktree.make(plan, allocateFolder, (folder) =>
+      removeLocked(
+        folder,
+        { force: true, forget: true, projectCommands: "request-not-permitted" },
+        new Set(),
+        false,
+      ).pipe(Effect.asVoid, Effect.ignoreCause({ log: true })),
+    ),
     addRepository,
     find: store.findContaining,
     remove,

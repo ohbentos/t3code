@@ -16,8 +16,6 @@ import {
   type VcsListRefsResult,
   type GitManagerServiceError,
   type VcsError,
-  type GitPreparePullRequestThreadInput,
-  type GitPreparePullRequestThreadResult,
   type GitPullRequestRefInput,
   type VcsPullResult,
   type GitResolvePullRequestResult,
@@ -91,9 +89,7 @@ export class GitWorkflowService extends Context.Service<
     readonly resolvePullRequest: (
       input: GitPullRequestRefInput,
     ) => Effect.Effect<GitResolvePullRequestResult, GitManagerServiceError>;
-    readonly preparePullRequestThread: (
-      input: GitPreparePullRequestThreadInput,
-    ) => Effect.Effect<GitPreparePullRequestThreadResult, GitManagerServiceError>;
+    readonly preparePullRequestThread: GitManager.GitManager["Service"]["preparePullRequestThread"];
     readonly listRefs: (
       input: VcsListRefsInput,
     ) => Effect.Effect<VcsListRefsResult, GitCommandError>;
@@ -505,7 +501,7 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
       gitManager.resolvePullRequest,
     ),
     preparePullRequestThread: Effect.fn("GitWorkflowService.preparePullRequestThread")(
-      function (input) {
+      function (input, checkout) {
         return ensureGit("GitWorkflowService.preparePullRequestThread", input.cwd).pipe(
           Effect.flatMap((handle) =>
             input.mode === "local"
@@ -513,7 +509,7 @@ const makeWithGitManager = Effect.fn("GitWorkflowService.makeWithGitManager")(fu
                   handle.repository.rootPath,
                   gitManager.preparePullRequestThread(input),
                 )
-              : gitManager.preparePullRequestThread(input),
+              : gitManager.preparePullRequestThread(input, checkout),
           ),
         );
       },

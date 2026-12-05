@@ -4891,7 +4891,9 @@ const layerWsRpc = (
               ? assertCheckoutIdle("GitWorkflowService.preparePullRequestThread", input.cwd)
               : Effect.void
             ).pipe(
-              Effect.andThen(gitWorkflow.preparePullRequestThread(input)),
+              Effect.andThen(
+                gitWorkflow.preparePullRequestThread(input, taskFolders.createPullRequestWorktree),
+              ),
               Effect.tap(() => refreshStatusForCwd(input.cwd)),
             ),
           [WS_METHODS.vcsListRefs]: (input) => gitWorkflow.listRefs(input),
