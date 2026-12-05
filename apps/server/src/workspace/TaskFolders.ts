@@ -644,14 +644,21 @@ const make = Effect.gen(function* () {
       (folder) => folder.git && !folder.submodule && folder.path !== projectRoot,
     );
     const layout = yield* worktreeLayout(projectRoot);
+    const projectIsRepository = yield* isRepository(projectRoot);
     // A project that lays its own thread folder out gets one even with nothing else to check out.
     // An explicit choice still goes through the checks below, so it is refused, not dropped.
-    if (tracked.length === 0 && (input.repositories ?? []).length === 0 && layout === null)
+    if (
+      !projectIsRepository &&
+      tracked.length === 0 &&
+      (input.repositories ?? []).length === 0 &&
+      layout === null
+    )
       return null;
     // A repository on another Windows drive has no place in the folder; only choosing it fails.
     const { anchor, unreachable } = layoutAnchor(
       path,
-      projectRoot,
+      // A repository that tracks nothing covers its parent, so a thread can attach its siblings.
+      projectIsRepository && tracked.length === 0 ? path.dirname(projectRoot) : projectRoot,
       tracked.map((folder) => folder.path),
     );
     const reachable = tracked.filter((folder) => !unreachable.includes(folder.path));
@@ -699,7 +706,7 @@ const make = Effect.gen(function* () {
     return {
       projectId: project.projectId,
       projectRoot,
-      projectIsRepository: yield* isRepository(projectRoot),
+      projectIsRepository,
       anchor,
       repositories: repositories.map(({ name, path: folderPath }) => ({ name, path: folderPath })),
       trackedRepositories: reachable.map((folder) => folder.path),
