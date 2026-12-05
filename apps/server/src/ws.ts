@@ -5008,7 +5008,9 @@ const layerWsRpc = (
                     gitWorkflow.preparePullRequestThread(input, { beforeCheckout }),
                   ),
                 )
-              : gitWorkflow.preparePullRequestThread(input)
+              : gitWorkflow.preparePullRequestThread(input, {
+                  createWorktree: taskFolders.createPullRequestWorktree,
+                })
             ).pipe(Effect.tap(() => refreshStatusForCwd(input.cwd))),
           [WS_METHODS.vcsListRefs]: (input) => gitWorkflow.listRefs(input),
           [WS_METHODS.vcsCreateWorktree]: (input) =>

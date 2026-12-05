@@ -11,6 +11,7 @@ import type * as Scope from "effect/Scope";
 import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as TaskFolders from "./TaskFolders.ts";
+import * as TaskFolderStore from "./TaskFolderStore.ts";
 import {
   layerTaskFoldersWithGit,
   taskFoldersTestProjectId as projectId,
@@ -142,6 +143,89 @@ it.live(
           refused.detail,
           "lies outside the folders this thread's worktree was laid out for",
         );
+      }),
+    ),
+);
+
+it.live("createPullRequestWorktree with a busy branch removes only the failed task folder", () =>
+  withState((state) =>
+    Effect.gen(function* () {
+      const { path, temporary, repository, run, fileSystem } = yield* fixture;
+      const api = yield* repository(path.join(yield* temporary, "work", "api"));
+      state.workspaceRoot = api;
+      yield* run(api, "branch", "feature");
+      const folders = yield* TaskFolders.TaskFolders;
+      const input = { cwd: api, refName: "feature", path: null };
+      const first = yield* folders.createPullRequestWorktree(input, {}, "main");
+      yield* folders.createPullRequestWorktree(input, {}, "main").pipe(Effect.flip);
+      const root = path.dirname(first.worktree.path);
+      const store = yield* TaskFolderStore.TaskFolderStore;
+      assert.deepEqual(
+        (yield* store.list).map((folder) => folder.root),
+        [root],
+      );
+      assert.deepEqual(yield* fileSystem.readDirectory(path.dirname(root)), [path.basename(root)]);
+      assert.equal(yield* run(first.worktree.path, "branch", "--show-current"), "feature");
+    }),
+  ),
+);
+
+it.live(
+  "addRepository with a repository project that tracks no folders attaches a sibling repository",
+  () =>
+    withState((state) =>
+      Effect.gen(function* () {
+        const { fileSystem, path, temporary, run, repository } = yield* fixture;
+        const tmp = yield* temporary;
+        const api = yield* repository(path.join(tmp, "work", "api"));
+        const web = yield* repository(path.join(tmp, "work", "web"));
+        state.workspaceRoot = api;
+        const taskFolders = yield* TaskFolders.TaskFolders;
+        const plan = yield* taskFolders.plan({ projectId });
+        assert.isNotNull(plan);
+        const { taskFolder } = yield* taskFolders.create({
+          plan: plan!,
+          branch: "feature",
+          projectStart: { refName: "main", baseRefName: "main" },
+          startFromOrigin: false,
+          projectCommands: "permitted",
+        });
+        state.thread = { worktreePath: taskFolder.projectPath, branch: "feature" };
+
+        const updated = yield* taskFolders.addRepository({
+          threadId,
+          repositoryPath: web,
+          allowUntracked: true,
+        });
+
+        assert.equal(taskFolder.projectPath, path.join(taskFolder.root, "api"));
+        const worktreePath = path.join(taskFolder.root, "web");
+        assert.deepInclude(updated.repositories, {
+          repositoryPath: web,
+          worktreePath,
+          name: "web",
+        });
+        assert.equal(yield* run(worktreePath, "symbolic-ref", "--short", "HEAD"), "feature");
+
+        const removal = yield* taskFolders.remove({
+          root: taskFolder.root,
+          force: false,
+          forget: true,
+          projectCommands: "permitted",
+        });
+        assert.deepEqual(removal.kept, []);
+        assert.isFalse(yield* fileSystem.exists(taskFolder.root));
+        assert.isNull(yield* taskFolders.find(taskFolder.root));
+        for (const original of [api, web]) {
+          assert.equal(
+            yield* run(original, "worktree", "list", "--porcelain").pipe(
+              Effect.map(
+                (list) => list.split("\n").filter((line) => line.startsWith("worktree ")).length,
+              ),
+            ),
+            1,
+          );
+        }
       }),
     ),
 );

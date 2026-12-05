@@ -202,6 +202,12 @@ export interface GitCreatePullRequestResult {
   readonly notDrafted?: string;
 }
 
+export type PullRequestCheckout = (
+  input: VcsCreateWorktreeInput,
+  options: GitVcsDriver.CreateWorktreeOptions,
+  baseBranch: string,
+) => Effect.Effect<VcsCreateWorktreeResult, GitCommandError>;
+
 export class GitManager extends Context.Service<
   GitManager,
   {
@@ -288,6 +294,7 @@ export class GitManager extends Context.Service<
     ) => Effect.Effect<GitResolvePullRequestResult, GitManagerServiceError>;
     readonly preparePullRequestThread: (
       input: GitPreparePullRequestThreadInput,
+      checkout?: PullRequestCheckout,
     ) => Effect.Effect<GitPreparePullRequestThreadResult, GitManagerServiceError>;
     readonly runStackedAction: (
       input: GitRunStackedActionInput,
@@ -4451,7 +4458,7 @@ export const make = Effect.gen(function* () {
 
   const preparePullRequestThread: GitManager["Service"]["preparePullRequestThread"] = Effect.fn(
     "preparePullRequestThread",
-  )(function* (input) {
+  )(function* (input, checkout = gitCore.createWorktree) {
     const maybeRunSetupScript = (worktreePath: string) => {
       if (!input.threadId) {
         return Effect.void;
@@ -4798,7 +4805,7 @@ export const make = Effect.gen(function* () {
       const createPullRequestWorktree = Effect.fn("createPullRequestWorktree")(function* (
         onWorktreeClaimed?: (path: string) => Effect.Effect<void>,
       ) {
-        const create = gitCore.createWorktree(
+        const create = checkout(
           {
             cwd: input.cwd,
             refName: localPullRequestBranch,
@@ -4812,6 +4819,7 @@ export const make = Effect.gen(function* () {
               Effect.orElseSucceed(() => null),
             ),
           },
+          pullRequest.baseBranch,
         );
         return yield* create.pipe(
           Effect.catchTags({

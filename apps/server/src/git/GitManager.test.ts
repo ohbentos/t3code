@@ -64,6 +64,11 @@ import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProjectConfig from "../vcs/VcsProjectConfig.ts";
 import * as GitWorkflowService from "./GitWorkflowService.ts";
+import * as TaskFolders from "../workspace/TaskFolders.ts";
+import {
+  layerTaskFoldersWithGit,
+  type TaskFoldersTestState,
+} from "../workspace/TaskFolders.testkit.ts";
 import {
   withGitCheckoutLease,
   withWorkspaceLease,
@@ -6081,6 +6086,74 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         expect((yield* runGit(worktreePath, ["branch", "--show-current"])).stdout.trim()).toBe(
           localBranch,
         );
+      }),
+  );
+
+  it.effect(
+    "preparePullRequestThread with an existing PR branch lets the reopened thread attach a sibling from the PR's base",
+    () =>
+      Effect.gen(function* () {
+        const parent = yield* makeTempDir("t3-pr-folders-");
+        const api = NodePath.join(parent, "api");
+        const web = NodePath.join(parent, "web");
+        for (const repo of [api, web]) {
+          NodeFS.mkdirSync(repo);
+          yield* initRepo(repo);
+        }
+        const remote = yield* createBareRemote();
+        yield* runGit(api, ["remote", "add", "origin", remote]);
+        yield* runGit(api, ["branch", "release"]);
+        yield* runGit(api, ["branch", "feature/pr"]);
+        yield* runGit(api, ["push", "-u", "origin", "release", "feature/pr"]);
+        yield* runGit(web, ["checkout", "-b", "release"]);
+        yield* runGit(web, ["commit", "--allow-empty", "-m", "release only"]);
+        const webRelease = (yield* runGit(web, ["rev-parse", "HEAD"])).stdout.trim();
+        yield* runGit(web, ["checkout", "main"]);
+        const { manager } = yield* makeManager({
+          providerScenario: {
+            pullRequest: {
+              number: 90,
+              title: "API change",
+              url: "https://github.com/pingdotgg/codething-mvp/pull/90",
+              baseRefName: "release",
+              headRefName: "feature/pr",
+            },
+          },
+        });
+        const state: TaskFoldersTestState = {
+          workspaceRoot: api,
+          trackedFolders: [],
+          thread: null,
+        };
+        const context = yield* Layer.build(
+          layerTaskFoldersWithGit(state).pipe(
+            Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-pr-folders-" })),
+          ),
+        );
+        const folders = Context.get(context, TaskFolders.TaskFolders);
+        const open = manager.preparePullRequestThread(
+          { cwd: api, reference: "90", mode: "worktree" },
+          folders.createPullRequestWorktree,
+        );
+        const first = yield* open;
+        const reopened = yield* open;
+        expect(reopened.worktreePath).toBe(first.worktreePath);
+        state.thread = reopened;
+        const folder = yield* folders.addRepository({
+          threadId: ThreadId.make("thread:pr"),
+          repositoryPath: web,
+          allowUntracked: true,
+        });
+        expect(folder.projectPath).toBe(NodePath.join(folder.root, "api"));
+        expect(
+          (yield* runGit(NodePath.join(folder.root, "web"), [
+            "branch",
+            "--show-current",
+          ])).stdout.trim(),
+        ).toBe("feature/pr");
+        expect(
+          (yield* runGit(NodePath.join(folder.root, "web"), ["rev-parse", "HEAD"])).stdout.trim(),
+        ).toBe(webRelease);
       }),
   );
 
