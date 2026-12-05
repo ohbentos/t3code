@@ -289,6 +289,29 @@ function setup(failedBaseRef: string | null) {
   };
 }
 
+it("offers a repository attached to a thread whose project tracks no folders", async () => {
+  using context = setup(null);
+  const repository = "/elsewhere/api";
+  state.taskFolder = Atom.make(
+    AsyncResult.success({
+      taskFolder: {
+        root: "/task",
+        repositories: [{ repositoryPath: repository, name: "api", worktreePath: repository }],
+      },
+    }),
+  );
+  useDiffPanelStore.getState().selectGitScope(context.threadRef, "unstaged");
+  await using screen = await render(
+    <RegistryContext.Provider value={context.registry}>
+      <div style={{ height: 600, display: "flex", flexDirection: "column" }}>
+        <DiffPanel composerDraftTarget={context.threadRef} workspaceMutationId={null} visible />
+      </div>
+    </RegistryContext.Provider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: /^Repository: / }));
+  await expect.element(page.getByRole("menuitemradio", { name: "api" })).toBeVisible();
+});
+
 // The file panel reads below the thread's folder; anything else goes to the editor.
 it.each([
   { repository: `${cwd}/api`, surface: "file:api/notes.txt" },

@@ -145,3 +145,63 @@ it.live(
       }),
     ),
 );
+
+it.live(
+  "addRepository with a repository project that tracks no folders attaches a sibling repository",
+  () =>
+    withState((state) =>
+      Effect.gen(function* () {
+        const { fileSystem, path, temporary, run, repository } = yield* fixture;
+        const tmp = yield* temporary;
+        const api = yield* repository(path.join(tmp, "work", "api"));
+        const web = yield* repository(path.join(tmp, "work", "web"));
+        state.workspaceRoot = api;
+        const taskFolders = yield* TaskFolders.TaskFolders;
+        const plan = yield* taskFolders.plan({ projectId });
+        assert.isNotNull(plan);
+        const { taskFolder } = yield* taskFolders.create({
+          plan: plan!,
+          branch: "feature",
+          projectStart: { refName: "main", baseRefName: "main" },
+          startFromOrigin: false,
+          projectCommands: "permitted",
+        });
+        state.thread = { worktreePath: taskFolder.projectPath, branch: "feature" };
+
+        const updated = yield* taskFolders.addRepository({
+          threadId,
+          repositoryPath: web,
+          allowUntracked: true,
+        });
+
+        assert.equal(taskFolder.projectPath, path.join(taskFolder.root, "api"));
+        const worktreePath = path.join(taskFolder.root, "web");
+        assert.deepInclude(updated.repositories, {
+          repositoryPath: web,
+          worktreePath,
+          name: "web",
+        });
+        assert.equal(yield* run(worktreePath, "symbolic-ref", "--short", "HEAD"), "feature");
+
+        const removal = yield* taskFolders.remove({
+          root: taskFolder.root,
+          force: false,
+          forget: true,
+          projectCommands: "permitted",
+        });
+        assert.deepEqual(removal.kept, []);
+        assert.isFalse(yield* fileSystem.exists(taskFolder.root));
+        assert.isNull(yield* taskFolders.find(taskFolder.root));
+        for (const original of [api, web]) {
+          assert.equal(
+            yield* run(original, "worktree", "list", "--porcelain").pipe(
+              Effect.map(
+                (list) => list.split("\n").filter((line) => line.startsWith("worktree ")).length,
+              ),
+            ),
+            1,
+          );
+        }
+      }),
+    ),
+);
