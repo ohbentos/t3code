@@ -587,6 +587,21 @@ export function isOpenFavoriteEditorShortcut(
   );
 }
 
+export function menuArrowFromCtrlShortcut(event: KeyboardEvent) {
+  if (
+    !event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.isComposing ||
+    event.keyCode === 229
+  ) {
+    return null;
+  }
+  const key = event.key.toLowerCase();
+  return key === "j" ? "ArrowDown" : key === "k" ? "ArrowUp" : null;
+}
+
 /**
  * Whether the keypress should bold text in the rich-text composer: Mod+B
  * without extra modifiers, with text selected. Tiptap binds the same chord, so
