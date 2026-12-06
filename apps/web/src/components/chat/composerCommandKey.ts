@@ -24,6 +24,7 @@ import type {
   ThreadContextRecord,
 } from "@t3tools/contracts/composerContext";
 import { composerTargetKey } from "../../composerDraftStore";
+import { menuArrowFromCtrlShortcut } from "../../keybindings";
 import {
   type ComposerListEdit,
   listContinuationForEnter,
@@ -260,9 +261,11 @@ export function composerCommandKeyHandler(input: {
       return applyListEdit(event, listOutdentForTab);
     }
     // Only menu-navigation keys need the pre-edit trigger; ordinary typing updates suggestions post-edit.
+    const ctrlArrow = menuArrowFromCtrlShortcut(event);
     const trigger =
       !isLiteralPendingAnswer &&
-      (key === "Escape" ||
+      (ctrlArrow !== null ||
+        key === "Escape" ||
         key === "ArrowDown" ||
         key === "ArrowUp" ||
         key === "Enter" ||
@@ -289,6 +292,10 @@ export function composerCommandKeyHandler(input: {
     ) {
       const currentItems = composerMenuItemsRef.current;
       const selectedItem = activeComposerMenuItemRef.current ?? currentItems[0];
+      if (ctrlArrow && currentItems.length > 0) {
+        nudgeComposerMenuHighlight(ctrlArrow);
+        return true;
+      }
       if (
         (key === "ArrowDown" || key === "ArrowUp") &&
         currentItems.length > 0 &&
