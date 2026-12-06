@@ -427,6 +427,33 @@ function CommandPaletteDialog(props: {
       data-command-palette="true"
       data-palette-mode={props.mode}
       data-testid="command-palette"
+      onKeyDownCapture={(event) => {
+        if (
+          !event.ctrlKey ||
+          event.altKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.nativeEvent.isComposing ||
+          event.keyCode === 229 ||
+          !(event.target instanceof HTMLInputElement) ||
+          event.target.getAttribute("role") !== "combobox"
+        )
+          return;
+        const key = event.key.toLowerCase();
+        if (key !== "j" && key !== "k") return;
+        event.preventDefault();
+        event.stopPropagation();
+        const arrow = key === "j" ? "ArrowDown" : "ArrowUp";
+        event.target.dispatchEvent(
+          new window.KeyboardEvent("keydown", {
+            key: arrow,
+            code: arrow,
+            repeat: event.repeat,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      }}
       finalFocus={() => {
         if (restoreWorkspaceFocusFromPalette()) return false;
         const returnFocus = getCommandPaletteReturnFocus();
