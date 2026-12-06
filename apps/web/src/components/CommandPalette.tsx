@@ -292,7 +292,11 @@ import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
-import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
+import {
+  menuArrowFromCtrlShortcut,
+  resolveShortcutCommand,
+  threadJumpIndexFromCommand,
+} from "../keybindings";
 import { CommandDialog, CommandDialogPopup, CommandFooterAction } from "./ui/command";
 import { Button } from "./ui/button";
 import { stackedThreadToast, toastManager } from "./ui/toast";
@@ -441,6 +445,27 @@ function CommandPaletteDialog(props: {
       data-command-palette="true"
       data-palette-mode={props.mode}
       data-testid="command-palette"
+      onKeyDownCapture={(event) => {
+        const arrow = menuArrowFromCtrlShortcut(event.nativeEvent);
+        if (
+          !arrow ||
+          !(event.target instanceof HTMLInputElement) ||
+          event.target.getAttribute("role") !== "combobox"
+        ) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        event.target.dispatchEvent(
+          new window.KeyboardEvent("keydown", {
+            key: arrow,
+            code: arrow,
+            repeat: event.repeat,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      }}
       finalFocus={() => {
         if (restoreWorkspaceFocusFromPalette()) return false;
         const returnFocus = getCommandPaletteReturnFocus();
