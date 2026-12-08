@@ -6,14 +6,14 @@ import {
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
-import { MessageId, type TurnItemId } from "@t3tools/contracts";
+import { MessageId, type RunId, type TurnItemId } from "@t3tools/contracts";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import { agentWorkingDirectories } from "@t3tools/client-runtime/workspace-basename-lookup";
 import { T, useGT, useMessages } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
-import { GitForkIcon, ReplyIcon } from "lucide-react";
+import { FileDiffIcon, GitForkIcon, ReplyIcon } from "lucide-react";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
@@ -248,6 +248,9 @@ function AssistantMessageMeta({
       {projectedItem && projectedItem.item.status !== "completed" ? (
         <AssistantStatusBadge status={projectedItem.item.status} />
       ) : null}
+      {!message.streaming && message.runId ? (
+        <AssistantTurnDiffButton runId={message.runId} />
+      ) : null}
       <AssistantCopyButton
         message={message}
         showCopyButton={showCopyButton}
@@ -271,6 +274,31 @@ function AssistantMessageMeta({
         </SharedTooltipTrigger>
       )}
     </div>
+  );
+}
+
+function AssistantTurnDiffButton({ runId }: { runId: RunId }) {
+  const ctx = use(TimelineRowCtx);
+  const gt = useGT();
+  const onOpenTurnDiff = ctx.onOpenTurnDiff;
+  if (!onOpenTurnDiff || !ctx.changedTurnRunIds.has(runId)) return null;
+  const label = gt`View this turn's changes`;
+
+  return (
+    <SharedTooltipTrigger
+      render={
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost-muted"
+          onClick={() => onOpenTurnDiff(runId)}
+          aria-label={label}
+        />
+      }
+      label={label}
+    >
+      <FileDiffIcon className="size-3" />
+    </SharedTooltipTrigger>
   );
 }
 

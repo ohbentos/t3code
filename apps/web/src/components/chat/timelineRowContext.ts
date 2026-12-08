@@ -77,6 +77,8 @@ export interface TimelineRowSharedState {
   onImageExpand: (preview: ExpandedImagePreview) => void;
   displayThreadKey?: string;
   onOpenToolDiff: ((target: ToolCallDiffTarget) => void) | undefined;
+  onOpenTurnDiff: ((runId: RunId) => void) | undefined;
+  changedTurnRunIds: ReadonlySet<RunId>;
   /**
    * Draws a published HTML visual. Unset, the row loads it from the environment; the guest page
    * loads it through its own route.
