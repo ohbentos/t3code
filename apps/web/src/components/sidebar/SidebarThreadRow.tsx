@@ -1534,9 +1534,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         layout[line].some((token) => token.id === "title") &&
         layout[line].some((token) => token.id === "spacer"),
     );
-  // Cards can let a long title wrap onto a second line; slim and folder rows stay one line.
+  // Cards and two-line folder rows can let a long title wrap onto a second line; slim and one-line
+  // folder rows stay one line.
   const titleWraps =
-    variant === "card" &&
+    (variant === "card" || variant === "folder-multiline") &&
     (["top", "middle", "bottom"] as const).some((line) =>
       layout[line].some((token) => token.id === "title" && token.form === "wrap"),
     );
@@ -1566,6 +1567,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           : variant !== "slim"
             ? cn(
                 titleWraps ? "line-clamp-2 break-words whitespace-normal" : "truncate",
+                // Centers the first line on the folder row's 24px status slot.
+                titleWraps && variant === "folder-multiline" && "my-0.5",
                 shouldRecede
                   ? "text-sidebar-foreground/75 group-hover/sidebar-row:text-sidebar-foreground group-focus-visible/sidebar-row:text-sidebar-foreground"
                   : status === "failed" && !isUnread && !isWoke
@@ -2095,11 +2098,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             "[contain-intrinsic-size:auto_--spacing(10.5)]",
             "[contain-intrinsic-size:auto_--spacing(15)]",
           ][linesUnderTitle]
-        : [
-            "[contain-intrinsic-size:auto_--spacing(9)]",
-            "[contain-intrinsic-size:auto_--spacing(13.5)]",
-            "[contain-intrinsic-size:auto_--spacing(18)]",
-          ][linesUnderTitle],
+        : titleWraps
+          ? [
+              "[contain-intrinsic-size:auto_--spacing(14)]",
+              "[contain-intrinsic-size:auto_--spacing(18.5)]",
+              "[contain-intrinsic-size:auto_--spacing(23)]",
+            ][linesUnderTitle]
+          : [
+              "[contain-intrinsic-size:auto_--spacing(9)]",
+              "[contain-intrinsic-size:auto_--spacing(13.5)]",
+              "[contain-intrinsic-size:auto_--spacing(18)]",
+            ][linesUnderTitle],
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
@@ -2184,8 +2193,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             />
           }
         >
-          {/* `contents` keeps one-line rows a single flex row. */}
-          <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+          {/* `contents` keeps one-line rows a single flex row. A wrapping title always reserves its
+              second line: hover swaps the time for wider controls, which would rewrap a title near
+              the edge and jump the row's height. */}
+          <div
+            className={
+              multiline
+                ? cn("flex min-w-0 gap-2.5", titleWraps ? "h-11 items-start" : "h-6 items-center")
+                : "contents"
+            }
+          >
             {inFolder || !shows("projectIcon") ? null : (
               <span
                 className={cn(
