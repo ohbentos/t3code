@@ -6,6 +6,7 @@ import { toastReadAloudError } from "./ReadAloudButton";
 import { T, useGT, useMessages, Var } from "gt-react";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
+import { turnHasChanges } from "@t3tools/client-runtime/state/thread-repositories";
 import {
   historyGapSeamsByRow,
   INITIAL_THREAD_HISTORY_AUTO_LOAD_STATE,
@@ -316,6 +317,7 @@ interface MessagesTimelineProps {
   /** Off where another region already speaks the thread's status, like a subagent's bar. */
   announceTurnStatus?: boolean;
   onOpenToolDiff?: (target: ToolCallDiffTarget) => void;
+  onOpenTurnDiff?: (runId: RunId) => void;
   subagentRequests?: TimelineRowSharedState["subagentRequests"];
   onOpenThread: (
     threadId: OrchestrationV2TurnItem["threadId"],
@@ -460,6 +462,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   displayThreadKey,
   announceTurnStatus = true,
   onOpenToolDiff,
+  onOpenTurnDiff,
   onOpenThread,
   subagentRequests,
   renderHtmlRender,
@@ -1501,6 +1504,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
       .filter(isVisiblePendingApproval)
       .map((approval) => [approval.requestId, approval]),
   );
+  const changedTurnRunIds = new Set(
+    turnDiffSummaries.filter(turnHasChanges).map((summary) => summary.runId),
+  );
   const sharedState: TimelineRowSharedState = {
     pendingApprovals: pendingApprovalsByRequestId,
     respondingRequestIds,
@@ -1531,6 +1537,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onFileDownload,
     openPullRequest,
     onOpenToolDiff,
+    onOpenTurnDiff,
+    changedTurnRunIds,
     onOpenThread,
     subagentRequests,
     renderHtmlRender,
