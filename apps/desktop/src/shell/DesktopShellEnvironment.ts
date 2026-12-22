@@ -784,6 +784,9 @@ export const make = Effect.gen(function* () {
     else delete target.PATH;
   };
   stripAppImagePaths(env);
+  // Launchers such as Raycast pass on their own SHELL=/bin/zsh, whatever the account's shell is.
+  const accountShell = environment.platform === "darwin" ? readUserLoginShell() : undefined;
+  if (accountShell) env.SHELL = accountShell;
   const inherited = { ...env };
   const key = encodeCacheKey([
     environment.platform,
